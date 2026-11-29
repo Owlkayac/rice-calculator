@@ -23,8 +23,8 @@ button { width: 100%; padding: 16px; font-size: 18px; margin-top: 15px; border: 
 .actions button { margin-top: 0; padding: 16px 8px; white-space: nowrap; }
 .actions .calc { flex: 2; }
 .actions .clear { flex: 1; min-width: 80px; }
-.tabs { display: flex; gap: 6px; }
-/* 3つ並べても幅320pxで収まるよう、文字を小さめにし、折り返す位置を .nb の区切りに決めている */
+.tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+/* 3つずつ2段に並べ、幅320pxでも収まるよう、文字を小さめにし、折り返す位置を .nb の区切りに決めている */
 .tab { flex: 1; margin-top: 0; padding: 12px 2px; min-height: 44px; font-size: 13px; background: #ddd; color: black; }
 .nb { display: inline-block; }
 .tab.active { background: #222; color: white; }
@@ -71,10 +71,10 @@ button { width: 100%; padding: 16px; font-size: 18px; margin-top: 15px; border: 
 </div>
 <p class="link"><a href="shipping-fees.html">送り先別の送料一覧を見る</a></p>
 </div>
-<!-- ?v=6 は版の印。JSファイルを変えたら、index.html と shipping-fees.html の?v=をすべて同じ数字に上げ、スマホが古いファイルを使い回さないようにする（tests/pages.test.js が確認する） -->
+<!-- ?v=7 は版の印。JSファイルを変えたら、index.html と shipping-fees.html の?v=をすべて同じ数字に上げ、スマホが古いファイルを使い回さないようにする（tests/pages.test.js が確認する） -->
 <!-- defer：HTMLを先に表示し、JSは表示のあとに順番どおり実行する -->
-<script defer src="shipping-fees.js?v=6"></script>
-<script defer src="calc.js?v=6"></script>
-<script defer src="app.js?v=6"></script>
+<script defer src="shipping-fees.js?v=7"></script>
+<script defer src="calc.js?v=7"></script>
+<script defer src="app.js?v=7"></script>
 </body>
 </html>

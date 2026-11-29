@@ -30,6 +30,8 @@ const shippingFees = {
 //   rules              : 合計重量から送料の列（1番〜4番）を決めるルール。
 //                        上から順に見て、合計重量が maxKg 以下になった最初の行の column の送料を使う
 //   freeShippingRiceKg : （省略可）お米（商品A〜F）の合計重量がこの重さ以上なら送料無料
+//   priceOverrides     : （省略可）特売。{ 商品のid: 1kgあたりの税抜単価 }。書いた商品だけ、このタブの間は価格表(calc.js)の単価の代わりに使う
+//   productNotes       : （省略可）特売の商品の入力欄に添える名前。{ 商品のid: "にじのきらめき" }
 const NORMAL_RULES = [
   // 〜4.5kgは1番、4.5kg超〜10kgは2番、10kg超〜20kgは3番、20kg超〜24kgは4番の送料。
   { maxKg: 4.5, column: "1番" },
@@ -37,6 +39,24 @@ const NORMAL_RULES = [
   { maxKg: 20, column: "3番" },
   { maxKg: 24, column: "4番" }
 ];
+
+// ===== 特売の設定（単価・送料無料の条件は、ここだけを直す） =====
+// 消費税率は calc.js の TAX_PERCENT.food（8%）をそのまま使う。
+// 送料は期間限定版と同じ（NORMAL_RULES）で、お米（商品A〜F）が3kg以上なら送料無料。
+const SALE_FREE_SHIPPING_RICE_KG = 3;
+const SALE = {
+  nijinokirameki: { productId: "e", name: "にじのきらめき", unitPrice: 597 },   // 埼玉産E：697円 → 597円（税抜/kg）
+  hinatanotsubu1: { productId: "c", name: "ひなたの粒", unitPrice: 797 },       // 茨城産C コシヒカリ：865円 → 797円（税抜/kg）
+  hinatanotsubu2: { productId: "c", name: "ひなたの粒", unitPrice: 765 }        // 茨城産C コシヒカリ：865円 → 765円（税抜/kg）
+};
+// 特売のタブ1つ分の設定を作る。
+function saleMode(sale, shortName, tabLines) {
+  return {
+    shortName, tabLines, rules: NORMAL_RULES, freeShippingRiceKg: SALE_FREE_SHIPPING_RICE_KG,
+    priceOverrides: { [sale.productId]: sale.unitPrice }, productNotes: { [sale.productId]: sale.name }
+  };
+}
+
 const packagingModes = {
   normal: { shortName: "普通", tabLines: ["普通計算"], rules: NORMAL_RULES },
   simple: {
@@ -49,7 +69,11 @@ const packagingModes = {
     ]
   },
   // 期間限定版：送料の決め方は普通計算と同じ。お米が3kg以上なら送料無料。
-  limited: { shortName: "期間限定", tabLines: ["期間限定", "版"], rules: NORMAL_RULES, freeShippingRiceKg: 3 }
+  limited: { shortName: "期間限定", tabLines: ["期間限定", "版"], rules: NORMAL_RULES, freeShippingRiceKg: 3 },
+  // 特売：送料は期間限定版と同じ。特売の商品だけ単価が変わる（SALE を参照）。
+  nijinokirameki: saleMode(SALE.nijinokirameki, "埼玉産E にじのきらめき 特売", ["埼玉産E", "にじのきらめき", "特売"]),
+  hinatanotsubu1: saleMode(SALE.hinatanotsubu1, "茨城産C ひなたの粒 特売1", ["茨城産C", "ひなたの粒", "特売1"]),
+  hinatanotsubu2: saleMode(SALE.hinatanotsubu2, "茨城産C ひなたの粒 特売2", ["茨城産C", "ひなたの粒", "特売2"])
 };
 
 // 包装の種類の正式な名前（例：「簡易包装計算」）。

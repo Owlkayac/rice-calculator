@@ -40,6 +40,11 @@ function productTaxIncluded(centiKg, unitPrice) {
   return taxIncludedYen({ price: unitPrice, quantity: centiKg, perUnit: 100, taxPercent: TAX_PERCENT.food });
 }
 
+// その包装の種類（タブ）で使う商品の単価（円/kg・税抜）。特売の設定があればそちら、なければ価格表の単価。
+function unitPriceIn(mode, product) {
+  return mode.priceOverrides?.[product.id] ?? product.unitPrice;
+}
+
 // ===== 入力の読み取り（文字 → 整数） =====
 
 // 入力された文字を「小数第decimals位まで」の数として読み、10^decimals倍した整数で返す（例: 1.25kg → 125）。
@@ -122,8 +127,9 @@ function calcInvoice(order, modeId) {
   const shippingLabel = isFree ? "送料無料" : shippingLookup.column;
 
   // 商品ごとに税込金額を切り捨ててから足す。
+  // 特売のタブでは、特売の商品だけ単価を差し替える（mode.priceOverrides）。
   const productTotal = order.productCentiKg.reduce(
-    (sum, centiKg, i) => sum + productTaxIncluded(centiKg, products[i].unitPrice), 0);
+    (sum, centiKg, i) => sum + productTaxIncluded(centiKg, unitPriceIn(mode, products[i])), 0);
   const riceFlourTotal = taxIncludedYen({
     price: riceFlour.price, quantity: order.riceFlourGrams, perUnit: riceFlour.perGrams, taxPercent: TAX_PERCENT.food });
   const riceBranTotal = taxIncludedYen({

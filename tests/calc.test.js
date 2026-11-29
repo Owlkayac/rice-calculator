@@ -195,3 +195,53 @@ test("商品A〜Fの合計：6品それぞれの単価で計算される", () =>
   assert.equal(r.productTotal, expected);
   assert.equal(r.weightKg, 6);
 });
+
+// ===== 特売3モード =====
+// 特売の商品だけ単価が変わり、お米3kg以上で送料無料。端数処理は既存と同じ（商品ごとに税込額を切り捨て）。
+test("特売：にじのきらめき 5kg → 597×5=2,985円 → ×1.08=3,223.8円 → 切り捨て3,223円、送料無料", () => {
+  const r = calcInvoice(order({ productCentiKg: [0, 0, 0, 0, 500, 0] }), "nijinokirameki");
+  assert.equal(r.productTotal, 3223);
+  assert.equal(r.shippingYen, 0);
+  assert.equal(r.shippingLabel, "送料無料");
+  assert.equal(r.total, 3223);
+});
+
+test("特売1：ひなたの粒 3kg → 797×3=2,391円 → ×1.08=2,582.28円 → 2,582円、送料無料", () => {
+  const r = calcInvoice(order({ productCentiKg: [0, 0, 300, 0, 0, 0] }), "hinatanotsubu1");
+  assert.equal(r.productTotal, 2582);
+  assert.equal(r.shippingYen, 0);
+  assert.equal(r.total, 2582);
+});
+
+test("特売2：ひなたの粒 3kg → 765×3=2,295円 → ×1.08=2,478.6円 → 2,478円、送料無料", () => {
+  const r = calcInvoice(order({ productCentiKg: [0, 0, 300, 0, 0, 0] }), "hinatanotsubu2");
+  assert.equal(r.productTotal, 2478);
+  assert.equal(r.shippingYen, 0);
+});
+
+test("特売2：ひなたの粒 2kg は送料無料にならず、通常の送料（東京・1番）がかかる", () => {
+  const r = calcInvoice(order({ productCentiKg: [0, 0, 200, 0, 0, 0] }), "hinatanotsubu2");
+  assert.equal(r.freeShipping.isFree, false);
+  assert.equal(r.shippingLabel, "1番");
+  assert.equal(r.shippingYen, 610);
+  assert.equal(r.productTotal, Math.floor(765 * 2 * 1.08)); // 1,652.4 → 1,652
+  assert.equal(r.total, 1652 + 610);
+});
+
+test("特売：特売の商品以外は通常単価、送料無料の判定はお米(A〜F)の合計3kg（既存ルール）", () => {
+  // 特売1：商品C 1kg(797円)＋商品A 2kg(1850円)。Cだけ特売価格。合計3kgで送料無料。
+  const r = calcInvoice(order({ productCentiKg: [200, 0, 100, 0, 0, 0] }), "hinatanotsubu1");
+  assert.equal(r.productTotal, Math.floor(1850 * 200 * 108 / 10000) + Math.floor(797 * 100 * 108 / 10000));
+  assert.equal(r.shippingYen, 0);
+  // 米粉・書籍は3kgに数えない
+  const flour = calcInvoice(order({ productCentiKg: [0, 0, 0, 0, 100, 0], riceFlourGrams: 5000, bookCount: 3 }), "nijinokirameki");
+  assert.equal(flour.freeShipping.isFree, false);
+  assert.notEqual(flour.shippingYen, 0);
+});
+
+test("特売でも既存の3モードの商品C・商品Eの単価は変わらない", () => {
+  const c = calcInvoice(order({ productCentiKg: [0, 0, 300, 0, 300, 0] }), "limited");
+  assert.equal(c.productTotal, Math.floor(865 * 300 * 108 / 10000) + Math.floor(697 * 300 * 108 / 10000));
+  assert.equal(products.find(p => p.id === "c").unitPrice, 865);
+  assert.equal(products.find(p => p.id === "e").unitPrice, 697);
+});

@@ -47,7 +47,7 @@ async function fillAndCalculate(page, { prefecture = "東京都", rice = {}, flo
 const text = (page, selector) => page.textContent(selector);
 
 for (const phone of PHONES) {
-  test(`${phone.name}：横にはみ出さず、タブが1行に収まって押しやすい`, async () => {
+  test(`${phone.name}：横にはみ出さず、タブが3つずつ2段に収まって押しやすい`, async () => {
     const { page, context, problems } = await openPage(INDEX_URL, phone);
     try {
       const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
@@ -57,8 +57,8 @@ for (const phone of PHONES) {
         const r = el.getBoundingClientRect();
         return { label: el.textContent, top: Math.round(r.top), width: r.width, height: r.height, right: r.right };
       }));
-      assert.equal(tabs.length, 3);
-      assert.equal(new Set(tabs.map(t => t.top)).size, 1, "タブが2段に分かれている");
+      assert.equal(tabs.length, 6);
+      assert.equal(new Set(tabs.map(t => t.top)).size, 2, "タブが3つずつ2段になっていない");
       for (const tab of tabs) {
         assert.ok(tab.height >= MIN_TAP_PX, `${tab.label}の高さ ${tab.height}px が小さい`);
         assert.ok(tab.width >= MIN_TAP_PX, `${tab.label}の幅 ${tab.width}px が小さい`);
@@ -68,10 +68,10 @@ for (const phone of PHONES) {
     } finally { await context.close(); }
   });
 
-  test(`${phone.name}：3つのタブとも、結果を表示してもはみ出さない`, async () => {
+  test(`${phone.name}：6つのタブとも、結果を表示してもはみ出さない`, async () => {
     const { page, context } = await openPage(INDEX_URL, phone);
     try {
-      for (const mode of ["normal", "simple", "limited"]) {
+      for (const mode of ["normal", "simple", "limited", "nijinokirameki", "hinatanotsubu1", "hinatanotsubu2"]) {
         await page.tap(`#tab-${mode}`);
         // 一番長い表示が出るように、お米3kg以上(期間限定版では送料無料の表示になる)で計算する。
         await fillAndCalculate(page, { rice: { a: 3, b: 3, c: 3, d: 3, e: 3, f: 3 }, flour: 12345, bran: 5000, book: 999 });
@@ -246,13 +246,13 @@ test("書籍だけの注文：重さ0kgで最小の送料。書籍は10%", async
   } finally { await context.close(); }
 });
 
-test("送料一覧ページ：全グループの表と、3つの包装の説明が出る", async () => {
+test("送料一覧ページ：全グループの表と、6つの包装の説明が出る", async () => {
   const { page, context, problems } = await openPage(FEES_URL);
   try {
     assert.equal(await page.locator("#feeRows tr").count(), 12);   // 6グループ × 2行
     assert.equal(await page.locator("#bandHeader th").count(), 4);
     const notes = await page.$$eval("#ruleNotes li", items => items.map(li => li.textContent));
-    assert.equal(notes.length, 3);
+    assert.equal(notes.length, 6);
     assert.match(notes[1], /^簡易包装計算：.*（4番は使わない）/);
     assert.match(notes[2], /^期間限定版：.*ただしお米（商品A〜F）の合計重量が3kg以上なら送料無料/);
     assert.deepEqual(problems, []);
@@ -285,4 +285,29 @@ test("計算したあと入力を変えると、古い結果が消える（あ�
     await page.selectOption("#destPrefecture", "沖縄県");
     assert.equal(await text(page, "#total"), "0円");
   } finally { await context.close(); }
+});
+
+test("特売3モード：画面で選んで計算できる（単価の表示・商品代・送料無料）", async () => {
+  const cases = [
+    { tab: "nijinokirameki", rice: { e: 5 }, label: /^商品E（にじのきらめき 特売）　597円\/kg/, product: "3,223円", band: "（埼玉産E にじのきらめき 特売・送料無料）" },
+    { tab: "hinatanotsubu1", rice: { c: 3 }, label: /^商品C（ひなたの粒 特売）　797円\/kg/, product: "2,582円", band: "（茨城産C ひなたの粒 特売1・送料無料）" },
+    { tab: "hinatanotsubu2", rice: { c: 3 }, label: /^商品C（ひなたの粒 特売）　765円\/kg/, product: "2,478円", band: "（茨城産C ひなたの粒 特売2・送料無料）" }
+  ];
+  for (const c of cases) {
+    const { page, context, alerts } = await openPage(INDEX_URL);
+    try {
+      await page.tap(`#tab-${c.tab}`);
+      const id = Object.keys(c.rice)[0];
+      assert.match(await text(page, `label[for="${id}"]`), c.label);
+      await fillAndCalculate(page, { rice: c.rice });
+      assert.equal(await text(page, "#productTotal"), c.product);
+      assert.equal(await text(page, "#shippingTotal"), "0円");
+      assert.equal(await text(page, "#total"), c.product);
+      assert.equal(await text(page, "#shippingBand"), c.band);
+      // 普通計算に戻すと、単価の表示が元に戻る
+      await page.tap("#tab-normal");
+      assert.match(await text(page, `label[for="${id}"]`), /^商品[CE]　(865|697)円\/kg/);
+      assert.deepEqual(alerts, []);
+    } finally { await context.close(); }
+  }
 });
