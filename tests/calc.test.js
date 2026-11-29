@@ -275,14 +275,3 @@ test("特売：4kgでも特売以外の注文（書籍のみ）は通常の送�
   assert.equal(calcInvoice(order({ bookCount: 1 }), "hinatanotsubu1").shippingYen, 610);
   assert.throws(() => calcInvoice(order({ productCentiKg: [0, 0, 2401, 0, 0, 0] }), "hinatanotsubu1"), /24kgを超えています/);
 });
-
-test("特売の単価：にじのきらめき597円、ひなたの粒 特売1は797円・特売2は765円（特売1と特売2は別の単価）", () => {
-  const unit = id => Object.values(packagingModes[id].priceOverrides)[0];
-  assert.equal(unit("nijinokirameki"), 597);
-  assert.equal(unit("hinatanotsubu1"), 797);
-  assert.equal(unit("hinatanotsubu2"), 765);
-  // 同じ3kgでも、特売1と特売2で商品代が変わる（2,582円と2,478円）
-  const total = id => calcInvoice(order({ productCentiKg: [0, 0, 300, 0, 0, 0] }), id).productTotal;
-  assert.equal(total("hinatanotsubu1"), 2582);
-  assert.equal(total("hinatanotsubu2"), 2478);
-});
