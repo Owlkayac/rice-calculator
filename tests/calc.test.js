@@ -206,16 +206,16 @@ test("特売：にじのきらめき 5kg → 597×5=2,985円 → ×1.08=3,223.8�
   assert.equal(r.total, 3223);
 });
 
-test("特売1：ひなたの粒 3kg → 797×3=2,391円 → ×1.08=2,582.28円 → 2,582円、送料無料", () => {
+test("特売1：ひなたの粒 3kg → 597×3=1,791円 → ×1.08=1,934.28円 → 1,934円、送料無料", () => {
   const r = calcInvoice(order({ productCentiKg: [0, 0, 300, 0, 0, 0] }), "hinatanotsubu1");
-  assert.equal(r.productTotal, 2582);
+  assert.equal(r.productTotal, 1934);
   assert.equal(r.shippingYen, 0);
-  assert.equal(r.total, 2582);
+  assert.equal(r.total, 1934);
 });
 
-test("特売2：ひなたの粒 3kg → 765×3=2,295円 → ×1.08=2,478.6円 → 2,478円、送料無料", () => {
+test("特売2：ひなたの粒 3kg → 597×3=1,791円 → ×1.08=1,934.28円 → 1,934円、送料無料", () => {
   const r = calcInvoice(order({ productCentiKg: [0, 0, 300, 0, 0, 0] }), "hinatanotsubu2");
-  assert.equal(r.productTotal, 2478);
+  assert.equal(r.productTotal, 1934);
   assert.equal(r.shippingYen, 0);
 });
 
@@ -224,14 +224,14 @@ test("特売2：ひなたの粒 2kg は送料無料にならず、通常の送�
   assert.equal(r.freeShipping.isFree, false);
   assert.equal(r.shippingLabel, "1番");
   assert.equal(r.shippingYen, 610);
-  assert.equal(r.productTotal, Math.floor(765 * 2 * 1.08)); // 1,652.4 → 1,652
-  assert.equal(r.total, 1652 + 610);
+  assert.equal(r.productTotal, Math.floor(597 * 2 * 1.08)); // 1,289.52 → 1,289
+  assert.equal(r.total, 1289 + 610);
 });
 
 test("特売：特売の商品以外は通常単価、送料無料の判定はお米(A〜F)の合計3kg（既存ルール）", () => {
-  // 特売1：商品C 1kg(797円)＋商品A 2kg(1850円)。Cだけ特売価格。合計3kgで送料無料。
+  // 特売1：商品C 1kg(597円)＋商品A 2kg(1850円)。Cだけ特売価格。合計3kgで送料無料。
   const r = calcInvoice(order({ productCentiKg: [200, 0, 100, 0, 0, 0] }), "hinatanotsubu1");
-  assert.equal(r.productTotal, Math.floor(1850 * 200 * 108 / 10000) + Math.floor(797 * 100 * 108 / 10000));
+  assert.equal(r.productTotal, Math.floor(1850 * 200 * 108 / 10000) + Math.floor(597 * 100 * 108 / 10000));
   assert.equal(r.shippingYen, 0);
   // 米粉・書籍は3kgに数えない
   const flour = calcInvoice(order({ productCentiKg: [0, 0, 0, 0, 100, 0], riceFlourGrams: 5000, bookCount: 3 }), "nijinokirameki");
@@ -274,4 +274,11 @@ test("特売：3kgちょうどで無料、2.99kgでは有料（境界）", () =>
 test("特売：4kgでも特売以外の注文（書籍のみ）は通常の送料、特売でも24kg超はエラー", () => {
   assert.equal(calcInvoice(order({ bookCount: 1 }), "hinatanotsubu1").shippingYen, 610);
   assert.throws(() => calcInvoice(order({ productCentiKg: [0, 0, 2401, 0, 0, 0] }), "hinatanotsubu1"), /24kgを超えています/);
+});
+
+test("特売の単価：3モードとも597円/kg（特売1・特売2も同額）", () => {
+  const unit = id => Object.values(packagingModes[id].priceOverrides)[0];
+  assert.equal(unit("nijinokirameki"), 597);
+  assert.equal(unit("hinatanotsubu1"), 597);
+  assert.equal(unit("hinatanotsubu2"), 597);
 });
