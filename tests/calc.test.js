@@ -258,10 +258,11 @@ test("特売の設定の整合性：対象商品が実在し、特売単価は�
   for (const id of ["nijinokirameki", "hinatanotsubu1", "hinatanotsubu2"]) {
     const mode = packagingModes[id];
     assert.equal(mode.freeShippingRiceKg, 3);
-    const [[productId, price]] = Object.entries(mode.priceOverrides);
-    const product = products.find(p => p.id === productId);
-    assert.ok(product, `${id}: 商品 ${productId} がない`);
-    assert.ok(price < product.unitPrice, `${id}: 特売単価が通常より安くない`);
+    for (const [productId, price] of Object.entries(mode.priceOverrides)) {
+      const product = products.find(p => p.id === productId);
+      assert.ok(product, `${id}: 商品 ${productId} がない`);
+      assert.ok(price < product.unitPrice, `${id}: ${productId}の特売単価が通常より安くない`);
+    }
   }
 });
 
@@ -274,4 +275,56 @@ test("特売：3kgちょうどで無料、2.99kgでは有料（境界）", () =>
 test("特売：4kgでも特売以外の注文（書籍のみ）は通常の送料、特売でも24kg超はエラー", () => {
   assert.equal(calcInvoice(order({ bookCount: 1 }), "hinatanotsubu1").shippingYen, 610);
   assert.throws(() => calcInvoice(order({ productCentiKg: [0, 0, 2401, 0, 0, 0] }), "hinatanotsubu1"), /24kgを超えています/);
+});
+
+// ===== 特売1・特売2でも、埼玉産E（にじのきらめき）は597円/kg =====
+test("特売の単価の構成：特売＝E597円のみ／特売1＝E597円・C797円／特売2＝E597円・C765円", () => {
+  const prices = id => JSON.parse(JSON.stringify(packagingModes[id].priceOverrides));
+  assert.deepEqual(prices("nijinokirameki"), { e: 597 });
+  assert.deepEqual(prices("hinatanotsubu1"), { e: 597, c: 797 });
+  assert.deepEqual(prices("hinatanotsubu2"), { e: 597, c: 765 });
+});
+
+test("特売1：E 3kg＋C 3kg → 1,791＋2,391＝4,182円 → ×1.08（商品ごとに切り捨て 1,934＋2,582）＝4,516円、送料無料", () => {
+  // 商品ごとに税込額を切り捨てる既存ルール：E 1,934.28→1,934、C 2,582.28→2,582。
+  // （合計4,182円×1.08＝4,516.56円は、合計してから切り捨てた場合の参考値）
+  const r = calcInvoice(order({ productCentiKg: [0, 0, 300, 0, 300, 0] }), "hinatanotsubu1");
+  assert.equal(r.productTotal, 1934 + 2582);
+  assert.equal(r.shippingYen, 0);
+  assert.equal(r.total, 4516);
+});
+
+test("特売2：E 3kg＋C 3kg → 1,791＋2,295＝4,086円 → ×1.08（商品ごとに切り捨て 1,934＋2,478）＝4,412円、送料無料", () => {
+  // E 1,934.28→1,934、C 2,478.6→2,478。参考：合計4,086円×1.08＝4,412.88円。
+  const r = calcInvoice(order({ productCentiKg: [0, 0, 300, 0, 300, 0] }), "hinatanotsubu2");
+  assert.equal(r.productTotal, 1934 + 2478);
+  assert.equal(r.shippingYen, 0);
+  assert.equal(r.total, 4412);
+});
+
+test("特売（4つ目）：C 3kgのみは通常価格865円/kg → 2,595円 → 2,802.6円 → 2,802円（Cは値引きされない）", () => {
+  const r = calcInvoice(order({ productCentiKg: [0, 0, 300, 0, 0, 0] }), "nijinokirameki");
+  assert.equal(r.productTotal, 2802);
+  assert.equal(r.shippingYen, 0);   // お米3kgなので送料無料
+});
+
+test("特売1：C 2kgのみ → 797×2＝1,594円 → 1,721.52円 → 1,721円。お米2kgなので送料無料にならない", () => {
+  const r = calcInvoice(order({ productCentiKg: [0, 0, 200, 0, 0, 0] }), "hinatanotsubu1");
+  assert.equal(r.productTotal, 1721);
+  assert.equal(r.freeShipping.isFree, false);
+  assert.equal(r.shippingYen, 610);
+  assert.equal(r.total, 1721 + 610);
+});
+
+test("特売1・特売2：E 5kgも597円/kg（3,223円）。E1.5kg＋C1.5kgの合計3kgで送料無料", () => {
+  for (const id of ["hinatanotsubu1", "hinatanotsubu2"]) {
+    assert.equal(calcInvoice(order({ productCentiKg: [0, 0, 0, 0, 500, 0] }), id).productTotal, 3223);
+    assert.equal(calcInvoice(order({ productCentiKg: [0, 0, 150, 0, 150, 0] }), id).shippingYen, 0);
+  }
+});
+
+test("既存の3モードのEは通常価格697円/kgのまま（特売の597円が漏れていない）", () => {
+  for (const id of ["normal", "simple", "limited"]) {
+    assert.equal(calcInvoice(order({ productCentiKg: [0, 0, 0, 0, 300, 0] }), id).productTotal, Math.floor(697 * 300 * 108 / 10000));
+  }
 });

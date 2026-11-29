@@ -314,3 +314,32 @@ test("特売3モード：画面で選んで計算できる（単価の表示・�
     } finally { await context.close(); }
   }
 });
+
+test("特売1・特売2：Eの欄も597円/kg、Cは797円/765円。特売（4つ目）のCは通常の865円", async () => {
+  const cases = [
+    { tab: "nijinokirameki", e: /^商品E（にじのきらめき 特売）　597円\/kg/, c: /^商品C　865円\/kg/ },
+    { tab: "hinatanotsubu1", e: /^商品E（にじのきらめき 特売）　597円\/kg/, c: /^商品C（ひなたの粒 特売）　797円\/kg/ },
+    { tab: "hinatanotsubu2", e: /^商品E（にじのきらめき 特売）　597円\/kg/, c: /^商品C（ひなたの粒 特売）　765円\/kg/ }
+  ];
+  const { page, context, alerts } = await openPage(INDEX_URL);
+  try {
+    for (const c of cases) {
+      await page.tap(`#tab-${c.tab}`);
+      assert.match(await text(page, 'label[for="e"]'), c.e, c.tab);
+      assert.match(await text(page, 'label[for="c"]'), c.c, c.tab);
+    }
+    // 特売1：E 3kg＋C 3kg → 商品ごとに切り捨てて 1,934＋2,582＝4,516円、送料無料
+    await page.tap("#tab-hinatanotsubu1");
+    await fillAndCalculate(page, { rice: { c: 3, e: 3 } });
+    assert.equal(await text(page, "#productTotal"), "4,516円");
+    assert.equal(await text(page, "#shippingTotal"), "0円");
+    // 特売1：C 2kgのみ → 1,721円＋通常の送料610円
+    await page.tap("#tab-nijinokirameki");
+    await page.tap("#tab-hinatanotsubu1");
+    await page.fill("#e", "");
+    await fillAndCalculate(page, { rice: { c: 2 } });
+    assert.equal(await text(page, "#productTotal"), "1,721円");
+    assert.equal(await text(page, "#shippingTotal"), "610円");
+    assert.deepEqual(alerts, []);
+  } finally { await context.close(); }
+});
