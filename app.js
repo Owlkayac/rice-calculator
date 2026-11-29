@@ -3,7 +3,7 @@
 
 const $ = id => document.getElementById(id);
 
-// いま選んでいるタブ（packagingModes のキー："normal"＝普通計算、"simple"＝簡易包装計算、"limited"＝期間限定版）。
+// いま選んでいるタブ（packagingModes のキー："normal"＝普通計算、"simple"＝簡易包装計算、"limited"＝期間限定版、特売の3つ）。
 let currentModeId = "normal";
 
 // ===== 入力欄（価格表から作る） =====
@@ -14,7 +14,7 @@ const foodTax = `消費税${TAX_PERCENT.food}%`;
 const inputFields = [
   ...products.map(product => ({
     id: product.id, step: "0.01", decimals: 2, unit: "kg", name: `${product.name}の重量`,
-    label: `${product.name}　${formatYen(product.unitPrice)}/kg（税抜・${foodTax}）`
+    label: productLabel(product, packagingModes[currentModeId])
   })),
   { id: "riceFlourWeight", step: "1", decimals: 0, unit: "g", name: "米粉の重量",
     label: `米粉　${riceFlour.perGrams}gあたり${formatYen(riceFlour.price)}（税抜・${foodTax}）` },
@@ -23,6 +23,12 @@ const inputFields = [
   { id: "bookCount", step: "1", decimals: 0, unit: "個", name: "書籍の個数",
     label: `書籍　${formatYen(book.price)}（税抜・消費税${TAX_PERCENT.book}%）` }
 ];
+
+// 商品の入力欄の見出し。特売のタブでは、特売の単価と商品名に変わる。
+function productLabel(product, mode) {
+  const note = mode.productNotes?.[product.id];
+  return `${product.name}${note ? `（${note} 特売）` : ""}　${formatYen(unitPriceIn(mode, product))}/kg（税抜・${foodTax}）`;
+}
 
 // 都道府県の選択肢と入力欄を、まとめて1回でページに入れる（1つずつ足すより速い）。
 function createInputs() {
@@ -154,6 +160,7 @@ function showPackaging() {
     tab.classList.toggle("active", modeId === currentModeId);
     tab.setAttribute("aria-pressed", modeId === currentModeId);
   });
+  products.forEach(product => { document.querySelector(`label[for="${product.id}"]`).textContent = productLabel(product, packagingModes[currentModeId]); });
   // 例：「送料：〜5kg→1番、5kg超〜14kg→2番、14kg超〜24kg→3番」
   const mode = packagingModes[currentModeId];
   const freeShippingText = describeFreeShipping(mode);
