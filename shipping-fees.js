@@ -45,16 +45,22 @@ const NORMAL_RULES = [
 // 消費税率は calc.js の TAX_PERCENT.food（8%）をそのまま使う。
 // 送料は期間限定版と同じ（NORMAL_RULES）で、お米（商品A〜F）が3kg以上なら送料無料。
 const SALE_FREE_SHIPPING_RICE_KG = 3;
+// 特売の対象商品（商品のid → 入力欄に添える名前）。
+const SALE_PRODUCT_NAMES = { e: "にじのきらめき", c: "ひなたの粒" };
+// 特売ごとの単価（円/kg・税抜）。書いた商品だけ特売価格になり、書いていない商品は通常価格のまま。
+const SALE_E_UNIT_PRICE = 597;   // 埼玉産E にじのきらめき：697円 → 597円（3つの特売すべて共通）
 const SALE = {
-  nijinokirameki: { productId: "e", name: "にじのきらめき", unitPrice: 597 },   // 埼玉産E：697円 → 597円（税抜/kg）
-  hinatanotsubu1: { productId: "c", name: "ひなたの粒", unitPrice: 797 },       // 茨城産C コシヒカリ：865円 → 797円（税抜/kg）
-  hinatanotsubu2: { productId: "c", name: "ひなたの粒", unitPrice: 765 }        // 茨城産C コシヒカリ：865円 → 765円（税抜/kg）
+  nijinokirameki: { e: SALE_E_UNIT_PRICE },                  // 特売：Eだけ特売。Cは通常価格(865円)
+  hinatanotsubu1: { e: SALE_E_UNIT_PRICE, c: 797 },          // 特売1：E＝597円、茨城産C コシヒカリ 865円 → 797円
+  hinatanotsubu2: { e: SALE_E_UNIT_PRICE, c: 765 }           // 特売2：E＝597円、茨城産C コシヒカリ 865円 → 765円
 };
 // 特売のタブ1つ分の設定を作る。
-function saleMode(sale, shortName, tabLines) {
+function saleMode(prices, shortName, tabLines) {
+  const productNotes = {};
+  Object.keys(prices).forEach(productId => { productNotes[productId] = SALE_PRODUCT_NAMES[productId]; });
   return {
     shortName, title: shortName, tabLines, rules: NORMAL_RULES, freeShippingRiceKg: SALE_FREE_SHIPPING_RICE_KG,
-    priceOverrides: { [sale.productId]: sale.unitPrice }, productNotes: { [sale.productId]: sale.name }
+    priceOverrides: prices, productNotes
   };
 }
 
