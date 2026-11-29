@@ -27,6 +27,7 @@ const shippingFees = {
 // （タブ・送料の説明・送料一覧・計算のすべてが、この設定から作られる）
 //   shortName          : 結果の横に出す短い名前（例：「（簡易包装・2番）」）
 //   tabLines           : タブの文字。狭い画面で折り返してよい位置ごとに分けて書く
+//   title              : （省略可）正式な名前。省略すると tabLines をつなげた名前になる（特売は「埼玉産E にじのきらめき 特売」のように空白あり）
 //   rules              : 合計重量から送料の列（1番〜4番）を決めるルール。
 //                        上から順に見て、合計重量が maxKg 以下になった最初の行の column の送料を使う
 //   freeShippingRiceKg : （省略可）お米（商品A〜F）の合計重量がこの重さ以上なら送料無料
@@ -52,7 +53,7 @@ const SALE = {
 // 特売のタブ1つ分の設定を作る。
 function saleMode(sale, shortName, tabLines) {
   return {
-    shortName, tabLines, rules: NORMAL_RULES, freeShippingRiceKg: SALE_FREE_SHIPPING_RICE_KG,
+    shortName, title: shortName, tabLines, rules: NORMAL_RULES, freeShippingRiceKg: SALE_FREE_SHIPPING_RICE_KG,
     priceOverrides: { [sale.productId]: sale.unitPrice }, productNotes: { [sale.productId]: sale.name }
   };
 }
@@ -77,7 +78,7 @@ const packagingModes = {
 };
 
 // 包装の種類の正式な名前（例：「簡易包装計算」）。
-function packagingTitle(mode) { return mode.tabLines.join(""); }
+function packagingTitle(mode) { return mode.title ?? mode.tabLines.join(""); }
 
 // 重さと列の対応を文章にする（例：「〜4.5kg→1番、4.5kg超〜10kg→2番、…」）。計算画面と一覧ページで使う。
 function describePackagingRule(rules) {

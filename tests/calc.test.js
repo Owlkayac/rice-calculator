@@ -245,3 +245,33 @@ test("特売でも既存の3モードの商品C・商品Eの単価は変わら�
   assert.equal(products.find(p => p.id === "c").unitPrice, 865);
   assert.equal(products.find(p => p.id === "e").unitPrice, 697);
 });
+
+test("特売：モードの表示名が指定どおり（正式名・結果横の名前）で、既存3モードの名前は変わらない", () => {
+  assert.equal(packagingTitle(packagingModes.nijinokirameki), "埼玉産E にじのきらめき 特売");
+  assert.equal(packagingTitle(packagingModes.hinatanotsubu1), "茨城産C ひなたの粒 特売1");
+  assert.equal(packagingTitle(packagingModes.hinatanotsubu2), "茨城産C ひなたの粒 特売2");
+  assert.equal(packagingModes.hinatanotsubu2.shortName, "茨城産C ひなたの粒 特売2");
+  assert.deepEqual(["normal", "simple", "limited"].map(id => packagingTitle(packagingModes[id])), ["普通計算", "簡易包装計算", "期間限定版"]);
+});
+
+test("特売の設定の整合性：対象商品が実在し、特売単価は通常より安く、送料無料は3kg", () => {
+  for (const id of ["nijinokirameki", "hinatanotsubu1", "hinatanotsubu2"]) {
+    const mode = packagingModes[id];
+    assert.equal(mode.freeShippingRiceKg, 3);
+    const [[productId, price]] = Object.entries(mode.priceOverrides);
+    const product = products.find(p => p.id === productId);
+    assert.ok(product, `${id}: 商品 ${productId} がない`);
+    assert.ok(price < product.unitPrice, `${id}: 特売単価が通常より安くない`);
+  }
+});
+
+test("特売：3kgちょうどで無料、2.99kgでは有料（境界）", () => {
+  const at = centiKg => calcInvoice(order({ productCentiKg: [0, 0, 0, 0, centiKg, 0] }), "nijinokirameki");
+  assert.equal(at(299).shippingYen, 610);
+  assert.equal(at(300).shippingYen, 0);
+});
+
+test("特売：4kgでも特売以外の注文（書籍のみ）は通常の送料、特売でも24kg超はエラー", () => {
+  assert.equal(calcInvoice(order({ bookCount: 1 }), "hinatanotsubu1").shippingYen, 610);
+  assert.throws(() => calcInvoice(order({ productCentiKg: [0, 0, 2401, 0, 0, 0] }), "hinatanotsubu1"), /24kgを超えています/);
+});

@@ -254,6 +254,9 @@ test("送料一覧ページ：全グループの表と、6つの包装の説明�
     const notes = await page.$$eval("#ruleNotes li", items => items.map(li => li.textContent));
     assert.equal(notes.length, 6);
     assert.match(notes[1], /^簡易包装計算：.*（4番は使わない）/);
+    assert.match(notes[3], /^埼玉産E にじのきらめき 特売：/);
+    assert.match(notes[4], /^茨城産C ひなたの粒 特売1：/);
+    assert.match(notes[5], /^茨城産C ひなたの粒 特売2：.*ただしお米（商品A〜F）の合計重量が3kg以上なら送料無料/);
     assert.match(notes[2], /^期間限定版：.*ただしお米（商品A〜F）の合計重量が3kg以上なら送料無料/);
     assert.deepEqual(problems, []);
   } finally { await context.close(); }
