@@ -293,8 +293,8 @@ test("計算したあと入力を変えると、古い結果が消える（あ�
 test("特売3モード：画面で選んで計算できる（単価の表示・商品代・送料無料）", async () => {
   const cases = [
     { tab: "nijinokirameki", rice: { e: 5 }, label: /^商品E（にじのきらめき 特売）　597円\/kg/, product: "3,223円", band: "（埼玉産E にじのきらめき 特売・送料無料）" },
-    { tab: "hinatanotsubu1", rice: { c: 3 }, label: /^商品C（ひなたの粒 特売）　597円\/kg/, product: "1,934円", band: "（茨城産C ひなたの粒 特売1・送料無料）" },
-    { tab: "hinatanotsubu2", rice: { c: 3 }, label: /^商品C（ひなたの粒 特売）　597円\/kg/, product: "1,934円", band: "（茨城産C ひなたの粒 特売2・送料無料）" }
+    { tab: "hinatanotsubu1", rice: { c: 3 }, label: /^商品C（ひなたの粒 特売）　797円\/kg/, product: "2,582円", band: "（茨城産C ひなたの粒 特売1・送料無料）" },
+    { tab: "hinatanotsubu2", rice: { c: 3 }, label: /^商品C（ひなたの粒 特売）　765円\/kg/, product: "2,478円", band: "（茨城産C ひなたの粒 特売2・送料無料）" }
   ];
   for (const c of cases) {
     const { page, context, alerts } = await openPage(INDEX_URL);

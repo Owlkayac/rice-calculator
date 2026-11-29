@@ -47,8 +47,8 @@ const NORMAL_RULES = [
 const SALE_FREE_SHIPPING_RICE_KG = 3;
 const SALE = {
   nijinokirameki: { productId: "e", name: "にじのきらめき", unitPrice: 597 },   // 埼玉産E：697円 → 597円（税抜/kg）
-  hinatanotsubu1: { productId: "c", name: "ひなたの粒", unitPrice: 597 },       // 茨城産C コシヒカリ：865円 → 597円（税抜/kg）
-  hinatanotsubu2: { productId: "c", name: "ひなたの粒", unitPrice: 597 }        // 茨城産C コシヒカリ：865円 → 597円（税抜/kg）
+  hinatanotsubu1: { productId: "c", name: "ひなたの粒", unitPrice: 797 },       // 茨城産C コシヒカリ：865円 → 797円（税抜/kg）
+  hinatanotsubu2: { productId: "c", name: "ひなたの粒", unitPrice: 765 }        // 茨城産C コシヒカリ：865円 → 765円（税抜/kg）
 };
 // 特売のタブ1つ分の設定を作る。
 function saleMode(sale, shortName, tabLines) {
