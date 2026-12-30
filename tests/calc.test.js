@@ -12,11 +12,11 @@ for (const file of ["shipping-fees.js", "calc.js"]) {
 }
 const {
   calcInvoice, parseAmount, taxIncludedYen, getShippingColumn, lookupShippingFee, formatYen,
-  describePackagingRule, describeFreeShipping, packagingTitle,
+  describePackagingRule, describeFreeShipping, packagingTitle, unitPriceIn,
   packagingModes, shippingFees, prefectureGroups, products
 } = vm.runInContext(`({
   calcInvoice, parseAmount, taxIncludedYen, getShippingColumn, lookupShippingFee, formatYen,
-  describePackagingRule, describeFreeShipping, packagingTitle,
+  describePackagingRule, describeFreeShipping, packagingTitle, unitPriceIn,
   packagingModes, shippingFees, prefectureGroups, products
 })`, context);
 
@@ -35,9 +35,9 @@ test("商品Aを1.75kg：税込額と送料の合計", () => {
 });
 
 test("商品ごとに税込額を切り捨ててから足す", () => {
-  // 商品C 0.01kg = 8.65円 → 9.342円 → 9円、商品D 0.01kg = 7.97円 → 8.6076円 → 8円
+  // 商品C 0.01kg = 6.97円 → 7.5276円 → 7円、商品D 0.01kg = 7.97円 → 8.6076円 → 8円
   const r = calcInvoice(order({ productCentiKg: [0, 0, 1, 1, 0, 0] }), "normal");
-  assert.equal(r.productTotal, 9 + 8);
+  assert.equal(r.productTotal, 7 + 8);
 });
 
 test("米粉・米ぬか・書籍の税込額（米粉と米ぬかは8%、書籍は10%）", () => {
@@ -241,8 +241,8 @@ test("特売：特売の商品以外は通常単価、送料無料の判定は�
 
 test("特売でも既存の3モードの商品C・商品Eの単価は変わらない", () => {
   const c = calcInvoice(order({ productCentiKg: [0, 0, 300, 0, 300, 0] }), "limited");
-  assert.equal(c.productTotal, Math.floor(865 * 300 * 108 / 10000) + Math.floor(697 * 300 * 108 / 10000));
-  assert.equal(products.find(p => p.id === "c").unitPrice, 865);
+  assert.equal(c.productTotal, Math.floor(697 * 300 * 108 / 10000) + Math.floor(697 * 300 * 108 / 10000));
+  assert.equal(products.find(p => p.id === "c").unitPrice, 697);
   assert.equal(products.find(p => p.id === "e").unitPrice, 697);
 });
 
@@ -254,14 +254,14 @@ test("特売：モードの表示名が指定どおり（正式名・結果横�
   assert.deepEqual(["normal", "simple", "limited"].map(id => packagingTitle(packagingModes[id])), ["普通計算", "簡易包装計算", "期間限定版"]);
 });
 
-test("特売の設定の整合性：対象商品が実在し、特売単価は通常より安く、送料無料は3kg", () => {
+test("特売の設定の整合性：対象商品が実在し、特売単価は通常以下（Cは2026-12-30から通常も697円で同額）、送料無料は3kg", () => {
   for (const id of ["nijinokirameki", "hinatanotsubu1", "hinatanotsubu2"]) {
     const mode = packagingModes[id];
     assert.equal(mode.freeShippingRiceKg, 3);
     for (const [productId, price] of Object.entries(mode.priceOverrides)) {
       const product = products.find(p => p.id === productId);
       assert.ok(product, `${id}: 商品 ${productId} がない`);
-      assert.ok(price < product.unitPrice, `${id}: ${productId}の特売単価が通常より安くない`);
+      assert.ok(price <= product.unitPrice, `${id}: ${productId}の特売単価が通常より高い`);
     }
   }
 });
@@ -302,9 +302,9 @@ test("特売2：E 3kg＋C 3kg → 1,791＋2,091＝3,882円 → ×1.08（商品�
   assert.equal(r.total, 4192);
 });
 
-test("特売（4つ目）：C 3kgのみは通常価格865円/kg → 2,595円 → 2,802.6円 → 2,802円（Cは値引きされない）", () => {
+test("特売（4つ目）：C 3kgのみは通常価格697円/kg → 2,091円 → 2,258.28円 → 2,258円", () => {
   const r = calcInvoice(order({ productCentiKg: [0, 0, 300, 0, 0, 0] }), "nijinokirameki");
-  assert.equal(r.productTotal, 2802);
+  assert.equal(r.productTotal, 2258);
   assert.equal(r.shippingYen, 0);   // お米3kgなので送料無料
 });
 
@@ -326,6 +326,14 @@ test("特売1・特売2：E 5kgも597円/kg（3,223円）。E1.5kg＋C1.5kgの�
 test("既存の3モードのEは通常価格697円/kgのまま（特売の597円が漏れていない）", () => {
   for (const id of ["normal", "simple", "limited"]) {
     assert.equal(calcInvoice(order({ productCentiKg: [0, 0, 0, 0, 300, 0] }), id).productTotal, Math.floor(697 * 300 * 108 / 10000));
+  }
+});
+
+// ===== 2026-12-30 の変更：商品Cの通常価格を865円 → 697円（全タブで697円） =====
+test("全タブで商品Cは697円/kg：C 1kg → 697×1.08＝752.76円 → 752円", () => {
+  for (const id of Object.keys(packagingModes)) {
+    assert.equal(unitPriceIn(packagingModes[id], products.find(p => p.id === "c")), 697, id);
+    assert.equal(calcInvoice(order({ productCentiKg: [0, 0, 100, 0, 0, 0] }), id).productTotal, 752, id);
   }
 });
 

@@ -310,15 +310,15 @@ test("特売3モード：画面で選んで計算できる（単価の表示・�
       assert.equal(await text(page, "#shippingBand"), c.band);
       // 普通計算に戻すと、単価の表示が元に戻る
       await page.tap("#tab-normal");
-      assert.match(await text(page, `label[for="${id}"]`), /^商品[CE]　(865|697)円\/kg/);
+      assert.match(await text(page, `label[for="${id}"]`), /^商品[CE]　697円\/kg/);
       assert.deepEqual(alerts, []);
     } finally { await context.close(); }
   }
 });
 
-test("特売1・特売2：Eの欄も597円/kg、Cは697円/697円。特売（4つ目）のCは通常の865円", async () => {
+test("特売1・特売2：Eの欄も597円/kg、Cは697円/697円。特売（4つ目）のCは通常の697円", async () => {
   const cases = [
-    { tab: "nijinokirameki", e: /^商品E（にじのきらめき 特売）　597円\/kg/, c: /^商品C　865円\/kg/ },
+    { tab: "nijinokirameki", e: /^商品E（にじのきらめき 特売）　597円\/kg/, c: /^商品C　697円\/kg/ },
     { tab: "hinatanotsubu1", e: /^商品E（にじのきらめき 特売）　597円\/kg/, c: /^商品C（ひなたの粒 特売）　697円\/kg/ },
     { tab: "hinatanotsubu2", e: /^商品E（にじのきらめき 特売）　597円\/kg/, c: /^商品C（ひなたの粒 特売）　697円\/kg/ }
   ];
