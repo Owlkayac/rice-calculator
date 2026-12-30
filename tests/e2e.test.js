@@ -262,17 +262,18 @@ test("送料一覧ページ：全グループの表と、6つの包装の説明�
   } finally { await context.close(); }
 });
 
-test("入力欄はデータから作られる：都道府県47件、入力欄9つ（単位と刻み付き）、エラーなし", async () => {
+test("入力欄はデータから作られる：都道府県47件、入力欄10（単位と刻み付き）、エラーなし", async () => {
   const { page, context, problems } = await openPage(INDEX_URL);
   try {
     assert.equal(await page.$$eval("#destPrefecture option", list => list.length), 48); // 先頭の「選択してください」＋47
     const fields = await page.$$eval("#inputFields .item", items => items.map(item => ({
       id: item.querySelector("input").id, step: item.querySelector("input").step, text: item.textContent
     })));
-    assert.deepEqual(fields.map(f => f.id), ["a", "b", "c", "d", "e", "f", "riceFlourWeight", "riceBranWeight", "bookCount"]);
-    assert.deepEqual(fields.map(f => f.step), ["0.01", "0.01", "0.01", "0.01", "0.01", "0.01", "1", "1", "1"]);
+    assert.deepEqual(fields.map(f => f.id), ["a", "b", "c", "d", "e", "f", "mangetsumochiWeight", "riceFlourWeight", "riceBranWeight", "bookCount"]);
+    assert.deepEqual(fields.map(f => f.step), ["0.01", "0.01", "0.01", "0.01", "0.01", "0.01", "1", "1", "1", "1"]);
     assert.match(fields[0].text, /商品A　1,850円\/kg（税抜・消費税8%）\s*kg$/);
-    assert.match(fields[8].text, /書籍　1,600円（税抜・消費税10%）\s*個$/);
+    assert.match(fields[6].text, /マンゲツモチ　500gあたり1,300円（税抜・消費税8%）\s*g$/);
+    assert.match(fields[9].text, /書籍　1,600円（税抜・消費税10%）\s*個$/);
     assert.deepEqual(problems, []);
   } finally { await context.close(); }
 });
@@ -361,6 +362,42 @@ test("特売2：Fの欄だけ1,250円/kg（もち米 特売）。特売1ではF�
     assert.equal(await text(page, "#productTotal"), "1,350円");
     assert.equal(await text(page, "#shippingTotal"), "610円");
     assert.equal(await text(page, "#total"), "1,960円");
+    assert.deepEqual(alerts, []);
+  } finally { await context.close(); }
+});
+
+test("マンゲツモチ：にじのきらめき特売のタブだけ、商品Fの下に欄と結果の行が出る。500g→1,404円、他のタブでは隠れて計算に入らない", async () => {
+  const { page, context, alerts } = await openPage(INDEX_URL);
+  try {
+    const visible = () => page.isVisible("#mangetsumochiWeight");
+    assert.equal(await visible(), false);
+    assert.equal(await page.isVisible("#mangetsumochiTotal"), false);
+    await page.tap("#tab-nijinokirameki");
+    assert.equal(await visible(), true);
+    assert.equal(await page.isVisible("#mangetsumochiTotal"), true);
+    // 商品Fの欄のすぐ下にある
+    const order = await page.$$eval("#inputFields .item", items => items.map(item => item.querySelector("input").id));
+    assert.equal(order[order.indexOf("f") + 1], "mangetsumochiWeight");
+    // 500g → 1,300円 × 1.08 ＝ 1,404円。お米ではないので送料無料にならない（東京・1番 610円）
+    await page.fill("#mangetsumochiWeight", "500");
+    await fillAndCalculate(page, {});
+    assert.equal(await text(page, "#mangetsumochiTotal"), "1,404円");
+    assert.equal(await text(page, "#shippingTotal"), "610円");
+    assert.equal(await text(page, "#total"), "2,014円");
+    // E 3kg（送料無料）と一緒に：3kgのEは1,934円、マンゲツモチ1kgは2,808円
+    await fillAndCalculate(page, { rice: { e: 3 } });
+    await page.fill("#mangetsumochiWeight", "1000");
+    await page.tap(".calc");
+    assert.equal(await text(page, "#productTotal"), "1,934円");
+    assert.equal(await text(page, "#mangetsumochiTotal"), "2,808円");
+    assert.equal(await text(page, "#shippingTotal"), "0円");
+    assert.equal(await text(page, "#total"), "4,742円");
+    // 他のタブでは欄が隠れ、入れた重さは計算に入らない
+    await page.tap("#tab-hinatanotsubu1");
+    assert.equal(await visible(), false);
+    await page.tap(".calc");
+    assert.equal(await text(page, "#productTotal"), "1,934円");
+    assert.equal(await text(page, "#total"), "1,934円");
     assert.deepEqual(alerts, []);
   } finally { await context.close(); }
 });

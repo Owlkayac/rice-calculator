@@ -358,3 +358,39 @@ test("Fの特売は特売2だけ：特売・特売1と既存3モードのFは通
   assert.equal(f1kg("hinatanotsubu2"), 1350);
   assert.equal(products.find(p => p.id === "f").unitPrice, 1450);
 });
+
+test("マンゲツモチ：500gあたり1,300円・税8%。500g＝1,404円、1kg＝2,808円、750g＝2,106円、1g単位で比例・切り捨て", () => {
+  const mochi = grams => calcInvoice(order({ mangetsumochiGrams: grams }), "nijinokirameki").mangetsumochiTotal;
+  assert.equal(mochi(500), 1404);    // 1,300 × 1.08
+  assert.equal(mochi(1000), 2808);   // 2,600 × 1.08
+  assert.equal(mochi(750), 2106);    // 1,950 × 1.08 ＝ 2,106
+  assert.equal(mochi(1), 2);         // 2.6円 × 1.08 ＝ 2.808円 → 2円
+  assert.equal(mochi(333), 935);     // 865.8円 × 1.08 ＝ 935.064円 → 935円
+});
+
+test("マンゲツモチ：合計重量と送料に入る。送料無料のお米3kgには数えない。合計に足される", () => {
+  const only = calcInvoice(order({ mangetsumochiGrams: 3000 }), "nijinokirameki");
+  assert.equal(only.weightKg, 3);
+  assert.equal(only.freeShipping.isFree, false);
+  assert.equal(only.shippingYen, 610);
+  assert.equal(only.total, 8424 + 610);
+  const withRice = calcInvoice(order({ productCentiKg: [0, 0, 0, 0, 300, 0], mangetsumochiGrams: 2000 }), "nijinokirameki");
+  assert.equal(withRice.weightKg, 5);
+  assert.equal(withRice.shippingYen, 0);
+  assert.equal(withRice.productTotal, 1934);
+  assert.equal(withRice.mangetsumochiTotal, 5616);
+  assert.equal(withRice.total, 1934 + 5616);
+  // 重さの上限24kgにも数える
+  assert.throws(() => calcInvoice(order({ productCentiKg: [0, 0, 0, 0, 2400, 0], mangetsumochiGrams: 1 }), "nijinokirameki"), /24kgを超えて/);
+});
+
+test("マンゲツモチ：売っているのは にじのきらめき特売のタブだけ。他のタブで重さを渡すとエラー、省略なら0円", () => {
+  const selling = Object.keys(packagingModes).filter(id => packagingModes[id].sellsMangetsumochi);
+  assert.deepEqual([...selling], ["nijinokirameki"]);
+  for (const id of ["normal", "simple", "limited", "hinatanotsubu1", "hinatanotsubu2"]) {
+    assert.throws(() => calcInvoice(order({ mangetsumochiGrams: 500 }), id), /マンゲツモチは/);
+    assert.equal(calcInvoice(order({ productCentiKg: [100, 0, 0, 0, 0, 0] }), id).mangetsumochiTotal, 0);
+  }
+  assert.match(describeFreeShipping(packagingModes.nijinokirameki), /米粉・米ぬか・マンゲツモチ・書籍は含まない/);
+  assert.match(describeFreeShipping(packagingModes.limited), /米粉・米ぬか・書籍は含まない/);
+});

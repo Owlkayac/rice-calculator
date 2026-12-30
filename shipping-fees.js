@@ -33,6 +33,7 @@ const shippingFees = {
 //   freeShippingRiceKg : （省略可）お米（商品A〜F）の合計重量がこの重さ以上なら送料無料
 //   priceOverrides     : （省略可）特売。{ 商品のid: 1kgあたりの税抜単価 }。書いた商品だけ、このタブの間は価格表(calc.js)の単価の代わりに使う
 //   productNotes       : （省略可）特売の商品の入力欄に添える名前。{ 商品のid: "にじのきらめき" }
+//   sellsMangetsumochi : （省略可）true のタブだけ、商品Fの下にマンゲツモチ（500gあたり1,300円）の入力欄が出る
 const NORMAL_RULES = [
   // 〜4.5kgは1番、4.5kg超〜10kgは2番、10kg超〜20kgは3番、20kg超〜24kgは4番の送料。
   { maxKg: 4.5, column: "1番" },
@@ -55,12 +56,13 @@ const SALE = {
   hinatanotsubu2: { e: SALE_E_UNIT_PRICE, c: 697, f: 1250 }          // 特売2：E＝597円、C＝697円、埼玉産F もち米 1,450円 → 1,250円
 };
 // 特売のタブ1つ分の設定を作る。
-function saleMode(prices, shortName, tabLines) {
+//   extra: （省略可）そのタブだけの設定を足す（例：{ sellsMangetsumochi: true }）
+function saleMode(prices, shortName, tabLines, extra = {}) {
   const productNotes = {};
   Object.keys(prices).forEach(productId => { productNotes[productId] = SALE_PRODUCT_NAMES[productId]; });
   return {
     shortName, title: shortName, tabLines, rules: NORMAL_RULES, freeShippingRiceKg: SALE_FREE_SHIPPING_RICE_KG,
-    priceOverrides: prices, productNotes
+    priceOverrides: prices, productNotes, ...extra
   };
 }
 
@@ -78,7 +80,9 @@ const packagingModes = {
   // 期間限定版：送料の決め方は普通計算と同じ。お米が3kg以上なら送料無料。
   limited: { shortName: "期間限定", tabLines: ["期間限定", "版"], rules: NORMAL_RULES, freeShippingRiceKg: 3 },
   // 特売：送料は期間限定版と同じ。特売の商品だけ単価が変わる（SALE を参照）。
-  nijinokirameki: saleMode(SALE.nijinokirameki, "埼玉産E にじのきらめき 特売", ["埼玉産E", "にじのきらめき", "特売"]),
+  // 特売（にじのきらめき）のタブだけ、マンゲツモチも計算できる。
+  nijinokirameki: saleMode(SALE.nijinokirameki, "埼玉産E にじのきらめき 特売", ["埼玉産E", "にじのきらめき", "特売"],
+    { sellsMangetsumochi: true }),
   hinatanotsubu1: saleMode(SALE.hinatanotsubu1, "茨城産C ひなたの粒 特売1", ["茨城産C", "ひなたの粒", "特売1"]),
   hinatanotsubu2: saleMode(SALE.hinatanotsubu2, "茨城産C ひなたの粒 特売2", ["茨城産C", "ひなたの粒", "特売2"])
 };
@@ -99,7 +103,8 @@ function describePackagingRule(rules) {
 // 送料無料の条件を文章にする。無料の条件がない包装の種類では空文字を返す。
 function describeFreeShipping(mode) {
   if (mode.freeShippingRiceKg === undefined) return "";
-  return `お米（商品A〜F）の合計重量が${mode.freeShippingRiceKg}kg以上なら送料無料（米粉・米ぬか・書籍は含まない）`;
+  const notCounted = mode.sellsMangetsumochi ? "米粉・米ぬか・マンゲツモチ・書籍" : "米粉・米ぬか・書籍";
+  return `お米（商品A〜F）の合計重量が${mode.freeShippingRiceKg}kg以上なら送料無料（${notCounted}は含まない）`;
 }
 
 // 金額を「3,496円」の形にする（整数用）。toLocaleString は初回に時間がかかるため、起動を速くするために使わない。
