@@ -18,6 +18,9 @@ const products = [
 const riceFlour = { price: 270, perGrams: 300 }; // 米粉：300gあたり270円
 const riceBran = { price: 100, perGrams: 100 };   // 米ぬか：100gあたり100円
 const book = { price: 1600 };                     // 書籍：1個1,600円
+// マンゲツモチ：500gあたり1,300円（税抜・消費税8%）。米粉と同じく1g単位で比例計算する。
+// 売るのは sellsMangetsumochi: true の包装の種類（いまは「埼玉産E にじのきらめき 特売」のタブ）だけ。
+const mangetsumochi = { name: "マンゲツモチ", price: 1300, perGrams: 500 };
 
 // ===== 入力の上限 =====
 const MAX_WEIGHT_KG = 24;     // 1箱の重さの上限（書籍を除く）
@@ -94,24 +97,29 @@ function lookupShippingFee(prefecture, weightKg, mode) {
 //   order.productCentiKg: 商品A〜Fの重さ。products と同じ順の配列。0.01kg単位の整数（1.25kg → 125。centi＝100分の1）
 //   order.riceFlourGrams: 米粉の重さ（g、整数）
 //   order.riceBranGrams : 米ぬかの重さ（g、整数）
+//   order.mangetsumochiGrams: マンゲツモチの重さ（g、整数。省略すると0）。売っていないタブで1g以上ならエラー
 //   order.bookCount     : 書籍の個数（整数）
 // 入力が正しくないときは、画面に出す文章つきの Error を投げる。
 function calcInvoice(order, modeId) {
   const mode = packagingModes[modeId];
   const productCentiKgSum = order.productCentiKg.reduce((sum, centiKg) => sum + centiKg, 0);
+  const mangetsumochiGrams = order.mangetsumochiGrams ?? 0;
 
   if (order.bookCount > MAX_BOOK_COUNT) throw new Error(`書籍の個数は${MAX_BOOK_COUNT}個までで入力してください`);
-  if (productCentiKgSum + order.riceFlourGrams + order.riceBranGrams + order.bookCount === 0) {
+  if (mangetsumochiGrams > 0 && !mode.sellsMangetsumochi) {
+    throw new Error(`${mangetsumochi.name}は「埼玉産E にじのきらめき 特売」のタブで計算してください`);
+  }
+  if (productCentiKgSum + order.riceFlourGrams + order.riceBranGrams + mangetsumochiGrams + order.bookCount === 0) {
     throw new Error("商品の数量を入力してください");
   }
 
-  // 合計重量（kg）は商品A〜F＋米粉＋米ぬか。書籍は含めない。g単位で足してからkgにする。
+  // 合計重量（kg）は商品A〜F＋米粉＋米ぬか＋マンゲツモチ。書籍は含めない。g単位で足してからkgにする。
   // （商品A〜Fの重さは0.01kg単位なので、×10でgにそろえる。0.01kg ＝ 10g）
-  const weightKg = (productCentiKgSum * 10 + order.riceFlourGrams + order.riceBranGrams) / 1000;
+  const weightKg = (productCentiKgSum * 10 + order.riceFlourGrams + order.riceBranGrams + mangetsumochiGrams) / 1000;
   // 送料無料でも、送り先の選択と24kgの上限は必要（無料でも箱は1つしか送れないため）。
   const shippingLookup = lookupShippingFee(order.prefecture, weightKg, mode);
 
-  // 送料無料の判定：お米（商品A〜F）だけの重さで見る。米粉・米ぬか・書籍は含めない。
+  // 送料無料の判定：お米（商品A〜F）だけの重さで見る。米粉・米ぬか・マンゲツモチ・書籍は含めない。
   // 重さは0.01kg単位の整数のまま比べる（小数の誤差を避ける）。
   let freeShipping = null;
   if (mode.freeShippingRiceKg !== undefined) {
@@ -134,12 +142,14 @@ function calcInvoice(order, modeId) {
     price: riceFlour.price, quantity: order.riceFlourGrams, perUnit: riceFlour.perGrams, taxPercent: TAX_PERCENT.food });
   const riceBranTotal = taxIncludedYen({
     price: riceBran.price, quantity: order.riceBranGrams, perUnit: riceBran.perGrams, taxPercent: TAX_PERCENT.food });
+  const mangetsumochiTotal = taxIncludedYen({
+    price: mangetsumochi.price, quantity: mangetsumochiGrams, perUnit: mangetsumochi.perGrams, taxPercent: TAX_PERCENT.food });
   const bookTotal = taxIncludedYen({
     price: book.price, quantity: order.bookCount, perUnit: 1, taxPercent: TAX_PERCENT.book });
 
   return {
     weightKg, shippingYen, shippingLabel, freeShipping,
-    productTotal, riceFlourTotal, riceBranTotal, bookTotal,
-    total: productTotal + riceFlourTotal + riceBranTotal + bookTotal + shippingYen
+    productTotal, riceFlourTotal, riceBranTotal, mangetsumochiTotal, bookTotal,
+    total: productTotal + riceFlourTotal + riceBranTotal + mangetsumochiTotal + bookTotal + shippingYen
   };
 }

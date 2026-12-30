@@ -8,7 +8,8 @@ let currentModeId = "normal";
 
 // ===== 入力欄（価格表から作る） =====
 
-// 入力欄の定義。商品A〜F・米粉・米ぬか・書籍の順に並ぶ。
+// 入力欄の定義。商品A〜F・マンゲツモチ・米粉・米ぬか・書籍の順に並ぶ。
+// マンゲツモチの欄は、sellsMangetsumochi のタブ（特売・にじのきらめき）でだけ表示する。
 //   label: 表示名＋価格 / name: エラー文に出す名前 / decimals: 小数の桁数 / unit: 単位
 const foodTax = `消費税${TAX_PERCENT.food}%`;
 const inputFields = [
@@ -16,6 +17,8 @@ const inputFields = [
     id: product.id, step: "0.01", decimals: 2, unit: "kg", name: `${product.name}の重量`,
     label: productLabel(product, packagingModes[currentModeId])
   })),
+  { id: "mangetsumochiWeight", step: "1", decimals: 0, unit: "g", name: `${mangetsumochi.name}の重量`,
+    label: `${mangetsumochi.name}　${mangetsumochi.perGrams}gあたり${formatYen(mangetsumochi.price)}（税抜・${foodTax}）` },
   { id: "riceFlourWeight", step: "1", decimals: 0, unit: "g", name: "米粉の重量",
     label: `米粉　${riceFlour.perGrams}gあたり${formatYen(riceFlour.price)}（税抜・${foodTax}）` },
   { id: "riceBranWeight", step: "1", decimals: 0, unit: "g", name: "米ぬかの重量",
@@ -44,6 +47,7 @@ function createInputs() {
   inputFields.forEach(field => {
     const item = document.createElement("div");
     item.className = "item";
+    item.id = `${field.id}Item`;
     const label = document.createElement("label");
     label.htmlFor = field.id;
     label.textContent = field.label;
@@ -70,12 +74,14 @@ function readAmount({ id, name, decimals }) {
 }
 
 // 画面の入力欄から、calcInvoice に渡す注文を作る。
-// 商品A〜Fの重量は0.01kg単位、米粉・米ぬかはg単位、書籍は個数（いずれも整数）。
+// 商品A〜Fの重量は0.01kg単位、マンゲツモチ・米粉・米ぬかはg単位、書籍は個数（いずれも整数）。
+// マンゲツモチは、欄が出ているタブのときだけ読む（ほかのタブでは隠れているので0として扱う）。
 function readOrder() {
-  const [flour, bran, books] = inputFields.slice(products.length);
+  const [mochi, flour, bran, books] = inputFields.slice(products.length);
   return {
     prefecture: $("destPrefecture").value,
     productCentiKg: inputFields.slice(0, products.length).map(readAmount),
+    mangetsumochiGrams: packagingModes[currentModeId].sellsMangetsumochi ? readAmount(mochi) : 0,
     riceFlourGrams: readAmount(flour),
     riceBranGrams: readAmount(bran),
     bookCount: readAmount(books)
@@ -99,7 +105,8 @@ function showResults(invoice) {
   $("weight").value = invoice ? invoice.weightKg : "";
   $("shipping").value = invoice ? invoice.shippingYen : "";
   const yen = {
-    productTotal: invoice?.productTotal, riceFlourTotal: invoice?.riceFlourTotal, riceBranTotal: invoice?.riceBranTotal,
+    productTotal: invoice?.productTotal, mangetsumochiTotal: invoice?.mangetsumochiTotal,
+    riceFlourTotal: invoice?.riceFlourTotal, riceBranTotal: invoice?.riceBranTotal,
     bookTotal: invoice?.bookTotal, shippingTotal: invoice?.shippingYen, total: invoice?.total
   };
   Object.entries(yen).forEach(([id, amount]) => { $(id).textContent = formatYen(amount ?? 0); });
@@ -161,8 +168,11 @@ function showPackaging() {
     tab.setAttribute("aria-pressed", modeId === currentModeId);
   });
   products.forEach(product => { document.querySelector(`label[for="${product.id}"]`).textContent = productLabel(product, packagingModes[currentModeId]); });
-  // 例：「送料：〜5kg→1番、5kg超〜14kg→2番、14kg超〜24kg→3番」
   const mode = packagingModes[currentModeId];
+  // マンゲツモチの入力欄と結果の行は、売っているタブでだけ出す。
+  $("mangetsumochiWeightItem").hidden = !mode.sellsMangetsumochi;
+  $("mangetsumochiResult").hidden = !mode.sellsMangetsumochi;
+  // 例：「送料：〜5kg→1番、5kg超〜14kg→2番、14kg超〜24kg→3番」
   const freeShippingText = describeFreeShipping(mode);
   $("packagingNote").textContent =
     `送料：${describePackagingRule(mode.rules)}` + (freeShippingText ? `。${freeShippingText}` : "");

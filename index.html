@@ -46,7 +46,7 @@ button { width: 100%; padding: 16px; font-size: 18px; margin-top: 15px; border: 
 <label for="destPrefecture">配送先都道府県</label>
 <select id="destPrefecture"><option value="">選択してください</option></select>
 </div>
-<!-- 商品A〜F・米粉・米ぬか・書籍の入力欄は、価格表(calc.js)から app.js が作る -->
+<!-- 商品A〜F・マンゲツモチ・米粉・米ぬか・書籍の入力欄は、価格表(calc.js)から app.js が作る -->
 <div id="inputFields"></div>
 <div class="item">
 <label for="weight">合計重量（書籍を除く）<span class="auto-note">自動計算</span></label>
@@ -62,6 +62,7 @@ button { width: 100%; padding: 16px; font-size: 18px; margin-top: 15px; border: 
 </div>
 <div class="result">
 <div class="result-line">商品A〜F代（税込・8%）</div><div id="productTotal">0円</div>
+<div id="mangetsumochiResult" hidden><div class="result-line">マンゲツモチ（税込・8%）</div><div id="mangetsumochiTotal">0円</div></div>
 <div class="result-line">米粉（税込・8%）</div><div id="riceFlourTotal">0円</div>
 <div class="result-line">米ぬか（税込・8%）</div><div id="riceBranTotal">0円</div>
 <div class="result-line">書籍（税込・10%）</div><div id="bookTotal">0円</div>
@@ -71,10 +72,10 @@ button { width: 100%; padding: 16px; font-size: 18px; margin-top: 15px; border: 
 </div>
 <p class="link"><a href="shipping-fees.html">送り先別の送料一覧を見る</a></p>
 </div>
-<!-- ?v=10 は版の印。JSファイルを変えたら、index.html と shipping-fees.html の?v=をすべて同じ数字に上げ、スマホが古いファイルを使い回さないようにする（tests/pages.test.js が確認する） -->
+<!-- ?v=11 は版の印。JSファイルを変えたら、index.html と shipping-fees.html の?v=をすべて同じ数字に上げ、スマホが古いファイルを使い回さないようにする（tests/pages.test.js が確認する） -->
 <!-- defer：HTMLを先に表示し、JSは表示のあとに順番どおり実行する -->
-<script defer src="shipping-fees.js?v=10"></script>
-<script defer src="calc.js?v=10"></script>
-<script defer src="app.js?v=10"></script>
+<script defer src="shipping-fees.js?v=11"></script>
+<script defer src="calc.js?v=11"></script>
+<script defer src="app.js?v=11"></script>
 </body>
 </html>
