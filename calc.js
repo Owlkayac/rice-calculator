@@ -10,7 +10,7 @@ const TAX_PERCENT = { food: 8, book: 10 };
 const products = [
   { id: "a", name: "商品A", unitPrice: 1850 },
   { id: "b", name: "商品B", unitPrice: 1450 },
-  { id: "c", name: "商品C", unitPrice: 865 },
+  { id: "c", name: "商品C", unitPrice: 697 },
   { id: "d", name: "商品D", unitPrice: 797 },
   { id: "e", name: "商品E", unitPrice: 697 },
   { id: "f", name: "商品F", unitPrice: 1450 }
